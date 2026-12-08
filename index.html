@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>局域网聊天工具 · 同一网段，秒连</title>
+<meta name="description" content="Windows 桌面端局域网即时通讯工具：打开即自动发现同网段设备，群聊、私聊、传文件、共享屏幕、防截屏，全程局域网直连，不经过云端服务器。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    --bg:#070910;
+    --bg2:#0b0f1a;
+    --ink:#eef2ff;
+    --muted:#93a0bd;
+    --dim:#6b7793;
+    --line:rgba(255,255,255,.08);
+    --card:rgba(255,255,255,.035);
+    --card-hover:rgba(255,255,255,.06);
+    --cyan:#22d3ee;
+    --violet:#a78bfa;
+    --green:#34d399;
+    --radius:20px;
+    --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-weight:400;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(34,211,238,.16), transparent 60%),
+      radial-gradient(1000px 600px at 88% 0%, rgba(167,139,250,.16), transparent 62%),
+      radial-gradient(900px 700px at 50% 110%, rgba(52,211,153,.10), transparent 65%);
+    pointer-events:none;
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size:26px 26px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 75%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 24px}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    background:rgba(7,9,16,.62);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1160px;margin:0 auto;padding:14px 24px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+  .brand .mark{
+    width:30px;height:30px;border-radius:9px;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));
+    display:grid;place-items:center;
+    box-shadow:0 6px 22px rgba(34,211,238,.35);
+  }
+  .brand .mark svg{width:16px;height:16px;stroke:#04060c;stroke-width:2.4;fill:none}
+  .nav-links{margin-left:auto;display:flex;gap:26px;align-items:center}
+  .nav-links a{
+    color:var(--muted);text-decoration:none;font-size:14px;transition:color .2s;
+  }
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.nav-cta{
+    font-size:14px;font-weight:700;color:#05070d;text-decoration:none;
+    padding:9px 18px;border-radius:999px;
+    background:linear-gradient(135deg,#7dd3fc,#a78bfa);
+    box-shadow:0 8px 24px rgba(124,150,255,.28);
+    transition:transform .2s, box-shadow .2s;
+  }
+  .nav-cta:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(124,150,255,.4)}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:88px 0 64px}
+  .hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:#a5f3fc;background:rgba(34,211,238,.08);
+    border:1px solid rgba(34,211,238,.24);
+    padding:6px 14px;border-radius:999px;font-weight:500;
+  }
+  .eyebrow i{
+    width:6px;height:6px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 4px rgba(52,211,153,.15);
+    display:inline-block;
+  }
+  h1{
+    font-size:clamp(38px,5.2vw,60px);
+    line-height:1.12;font-weight:900;letter-spacing:-.02em;
+    margin:22px 0 0;
+  }
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(120deg,#22d3ee 0%,#7dd3fc 40%,#a78bfa 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{
+    color:var(--muted);font-size:17px;margin:22px 0 0;max-width:540px;
+  }
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    text-decoration:none;font-weight:600;font-size:15.5px;
+    padding:14px 26px;border-radius:14px;
+    transition:transform .2s, box-shadow .2s, background .2s;
+  }
+  .btn-primary{
+    color:#04060c;
+    background:linear-gradient(135deg,#7dd3fc,#a78bfa);
+    box-shadow:0 14px 34px rgba(124,150,255,.3);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 44px rgba(124,150,255,.42)}
+  .btn-ghost{
+    color:var(--ink);background:rgba(255,255,255,.05);
+    border:1px solid var(--line);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.09)}
+  .btn svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none}
+  .meta{
+    display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;
+    font-size:13px;color:var(--dim);
+  }
+  .meta span{display:inline-flex;align-items:center;gap:6px}
+  .meta span::before{content:"";width:4px;height:4px;border-radius:50%;background:#3d4761}
+
+  /* ---------- mock window ---------- */
+  .mock{
+    position:relative;
+    border-radius:22px;
+    background:linear-gradient(160deg, rgba(22,28,44,.92), rgba(11,15,26,.96));
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:
+      0 40px 90px -30px rgba(0,0,0,.9),
+      0 0 0 1px rgba(255,255,255,.03) inset,
+      0 0 80px -20px rgba(34,211,238,.22);
+    overflow:hidden;
+    backdrop-filter:blur(12px);
+  }
+  .mock::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(600px 200px at 20% 0%, rgba(124,150,255,.16), transparent 70%);
+  }
+  .mock-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:12px 16px;border-bottom:1px solid var(--line);
+    font-size:12.5px;color:var(--dim);
+  }
+  .dots{display:flex;gap:6px}
+  .dots i{width:9px;height:9px;border-radius:50%;display:block}
+  .dots i:nth-child(1){background:#ff5f57}
+  .dots i:nth-child(2){background:#febc2e}
+  .dots i:nth-child(3){background:#28c840}
+  .mock-bar .room{margin-left:auto;font-family:var(--mono);color:#8ea4c9;font-size:11.5px}
+  .mock-body{display:grid;grid-template-columns:132px 1fr;min-height:316px}
+  .side{
+    border-right:1px solid var(--line);padding:12px 10px;font-size:12px;
+  }
+  .side .grp{color:var(--dim);font-size:10.5px;letter-spacing:.1em;margin:2px 0 8px;padding-left:4px}
+  .side .item{
+    display:flex;align-items:center;gap:7px;
+    padding:6px 8px;border-radius:9px;color:#b9c6de;margin-bottom:3px;
+  }
+  .side .item.on{background:rgba(124,150,255,.14);color:#e8efff}
+  .side .item b{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
+  .side .item.off b{background:#46536e}
+  .chat{padding:16px 14px;display:flex;flex-direction:column;gap:11px}
+  .msg{max-width:86%;font-size:12.5px;line-height:1.5}
+  .msg .who{font-size:10.5px;color:var(--dim);margin-bottom:4px;display:block}
+  .bub{
+    display:inline-block;max-width:100%;
+    padding:9px 12px;border-radius:12px;
+    background:rgba(255,255,255,.06);color:#dbe5f7;
+    border:1px solid rgba(255,255,255,.05);
+    text-align:left;
+  }
+  .msg.me{align-self:flex-end;text-align:right}
+  .msg.me .bub{
+    background:linear-gradient(135deg,rgba(52,211,153,.9),rgba(34,211,238,.85));
+    color:#052620;border:none;font-weight:500;
+  }
+  .at{color:#67e8f9;font-weight:600}
+  .file{
+    display:flex;align-items:center;gap:9px;
+    padding:9px 11px;border-radius:11px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+  }
+  .file .ico{
+    width:26px;height:26px;border-radius:7px;flex:none;
+    background:rgba(167,139,250,.18);display:grid;place-items:center;
+  }
+  .file .ico svg{width:13px;height:13px;stroke:#c4b5fd;stroke-width:2;fill:none}
+  .file .nm{font-size:11.5px;color:#d6e0f2}
+  .file .bar{height:4px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+  .file .bar i{display:block;height:100%;width:68%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+  .file .pc{font-size:10px;color:var(--dim);margin-top:4px}
+  .revoked{font-size:11px;color:var(--dim);font-style:italic;text-align:center}
+  .inputbar{
+    margin-top:auto;display:flex;align-items:center;gap:8px;
+    padding:9px 12px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    font-size:12px;color:#5f6d8a;
+  }
+  .float-badge{
+    position:absolute;right:-14px;top:66px;
+    background:rgba(10,14,24,.92);
+    border:1px solid rgba(52,211,153,.3);
+    color:#a7f3d0;font-size:11.5px;
+    padding:8px 13px;border-radius:11px;
+    box-shadow:0 16px 40px rgba(0,0,0,.5);
+    display:flex;align-items:center;gap:7px;
+    backdrop-filter:blur(8px);
+  }
+  .float-badge b{width:6px;height:6px;border-radius:50%;background:var(--green);display:block;box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+
+  /* ---------- stats ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;margin-top:20px;
+  }
+  .stat{background:rgba(9,12,20,.7);padding:22px 20px}
+  .stat strong{display:block;font-size:24px;font-weight:800;letter-spacing:-.01em}
+  .stat span{font-size:12.5px;color:var(--dim)}
+
+  /* ---------- sections ---------- */
+  section{padding:74px 0}
+  .sec-head{max-width:660px;margin-bottom:40px}
+  .kicker{
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:#7dd3fc;font-weight:600;
+  }
+  h2{
+    font-size:clamp(26px,3.4vw,36px);font-weight:800;letter-spacing:-.015em;
+    margin:12px 0 14px;line-height:1.25;
+  }
+  .sec-head p{color:var(--muted);margin:0;font-size:15.5px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;padding:22px 20px;
+    transition:transform .25s, background .25s, border-color .25s;
+  }
+  .card:hover{transform:translateY(-3px);background:var(--card-hover);border-color:rgba(255,255,255,.15)}
+  .card .ic{
+    width:34px;height:34px;border-radius:10px;
+    display:grid;place-items:center;margin-bottom:14px;
+    background:rgba(124,150,255,.1);border:1px solid rgba(124,150,255,.2);
+  }
+  .card .ic svg{width:17px;height:17px;stroke:#a5c8ff;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{margin:0 0 8px;font-size:15.5px;font-weight:700;letter-spacing:.01em}
+  .card p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.72}
+  .card.wide{
+    grid-column:1/-1;display:flex;align-items:center;gap:20px;
+    background:linear-gradient(100deg,rgba(34,211,238,.09),rgba(167,139,250,.09));
+    border-color:rgba(124,150,255,.22);
+  }
+  .card.wide .ic{margin-bottom:0;flex:none;width:42px;height:42px}
+  .card.wide .ic svg{width:20px;height:20px}
+
+  /* ---------- steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+  .step{
+    position:relative;padding:26px 22px 24px;
+    border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  }
+  .step::before{
+    counter-increment:s;content:"0" counter(s);
+    font-family:var(--mono);font-size:12px;font-weight:600;
+    color:#04060c;background:linear-gradient(135deg,#7dd3fc,#a78bfa);
+    width:26px;height:26px;border-radius:8px;
+    display:grid;place-items:center;margin-bottom:14px;
+  }
+  .step h3{margin:0 0 7px;font-size:15px;font-weight:700}
+  .step p{margin:0;font-size:13.5px;color:var(--muted)}
+  .step code{
+    font-family:var(--mono);font-size:12.5px;color:#a5f3fc;
+    background:rgba(34,211,238,.1);padding:1px 6px;border-radius:5px;
+  }
+
+  /* ---------- notes ---------- */
+  .note{
+    border:1px solid rgba(251,191,36,.22);
+    background:rgba(251,191,36,.045);
+    border-radius:var(--radius);padding:26px 26px 8px;
+  }
+  .note h3{
+    margin:0 0 14px;font-size:15px;font-weight:700;color:#fcd34d;
+    display:flex;align-items:center;gap:9px;
+  }
+  .note h3 svg{width:17px;height:17px;stroke:#fcd34d;stroke-width:2;fill:none}
+  .note ul{margin:0;padding-left:20px;color:#c8d2e6}
+  .note li{font-size:13.5px;margin-bottom:12px;line-height:1.75}
+  .note li b{color:#eef2ff;font-weight:600}
+
+  /* ---------- download block ---------- */
+  .dl{
+    margin-top:8px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:24px;
+    padding:52px 40px;text-align:center;
+    background:
+      radial-gradient(700px 300px at 50% -20%, rgba(34,211,238,.16), transparent 70%),
+      linear-gradient(170deg, rgba(255,255,255,.05), rgba(255,255,255,.01));
+    position:relative;overflow:hidden;
+  }
+  .dl h2{margin:0 0 12px}
+  .dl p{color:var(--muted);margin:0 auto 30px;max-width:520px;font-size:15px}
+  .dl .btn{margin:0 7px}
+  .fileinfo{
+    margin-top:26px;font-family:var(--mono);font-size:12px;color:#5c6884;
+    display:flex;gap:20px;justify-content:center;flex-wrap:wrap;
+  }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:34px 0 46px;margin-top:70px;
+    color:#586180;font-size:12.5px;
+  }
+  .foot-inner{
+    max-width:1160px;margin:0 auto;padding:0 24px;
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+
+  /* ---------- reveal ---------- */
+  .rv{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
+  .rv.in{opacity:1;transform:none}
+
+  @media (max-width:940px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .cards,.steps{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .float-badge{right:8px}
+    .nav-links a:not(.nav-cta){display:none}
+  }
+  @media (max-width:600px){
+    header.hero{padding:56px 0 40px}
+    .cards,.steps{grid-template-columns:1fr}
+    .mock-body{grid-template-columns:108px 1fr}
+    .side{display:none}
+    .mock-body{grid-template-columns:1fr}
+    .dl{padding:40px 22px}
+    .nav-links{gap:0}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="mark">
+        <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 8-8"/><path d="M7 12a5 5 0 0 1 5-5"/><circle cx="10" cy="12" r="1.6" fill="#04060c" stroke="none"/><path d="M20 12a8 8 0 0 1-8 8"/></svg>
+      </span>
+      <span>局域网聊天工具</span>
+    </div>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#preview">界面</a>
+      <a href="#start">上手</a>
+      <a href="#notes">注意事项</a>
+      <a href="#download" class="nav-cta">下载</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow"><i></i>局域网 · 零服务器 · 免安装</span>
+        <h1>同一个 Wi-Fi 里，<br><em>消息秒到</em></h1>
+        <p class="lede">一个不到 16 MB 的 Windows 小工具。打开就自动发现同网段的同事和同学，群聊、私聊、传文件、共享屏幕，全程局域网直连，不经过任何云端服务器。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#download">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 20h16"/></svg>
+            下载 Windows 版
+          </a>
+          <a class="btn btn-ghost" href="#features">看看能做什么</a>
+        </div>
+        <div class="meta">
+          <span>单文件免安装</span>
+          <span>无需注册登录</span>
+          <span>Win 10 / 11 64 位</span>
+        </div>
+      </div>
+
+      <div style="position:relative">
+        <div class="mock">
+          <div class="mock-bar">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <span>局域网聊天工具</span>
+            <span class="room">房间 #073115</span>
+          </div>
+          <div class="mock-body">
+            <div class="side">
+              <div class="grp">房间</div>
+              <div class="item on"><b></b><span>公共大厅</span></div>
+              <div class="item"><b></b><span>3 楼办公室</span></div>
+              <div class="item"><b></b><span>决斗场</span></div>
+              <div class="grp" style="margin-top:12px">好友</div>
+              <div class="item"><b></b><span>阿泽</span></div>
+              <div class="item off"><b></b><span>小林</span></div>
+            </div>
+            <div class="chat">
+              <div class="msg">
+                <span class="who">阿泽</span>
+                <div class="bub">机房那台机器的 <span class="at">@我</span> 网线松了，谁去看一眼</div>
+              </div>
+              <div class="msg me">
+                <div class="bub">我在 B 区，五分钟到</div>
+              </div>
+              <div class="msg">
+                <span class="who">阿泽</span>
+                <div class="file">
+                  <span class="ico"><svg viewBox="0 0 24 24"><path d="M14 3v5h5"/><path d="M19 21H5V3h9l5 5v13z"/></svg></span>
+                  <span style="flex:1">
+                    <span class="nm">巡检记录_1208.xlsx</span>
+                    <span class="bar"><i></i></span>
+                    <span class="pc">68% · 2.4 MB/s</span>
+                  </span>
+                </div>
+              </div>
+              <div class="revoked">对方撤回了一条消息</div>
+              <div class="inputbar">输入消息，拖入文件即可发送…</div>
+            </div>
+          </div>
+        </div>
+        <div class="float-badge"><b></b>已发现 5 台设备</div>
+      </div>
+    </div>
+
+    <div class="stats rv" style="margin-top:56px">
+      <div class="stat"><strong>0</strong><span>台服务器，纯直连</span></div>
+      <div class="stat"><strong>15.4 MB</strong><span>单文件，不用安装</span></div>
+      <div class="stat"><strong>秒级</strong><span>自动发现同网段设备</span></div>
+      <div class="stat"><strong>6 种</strong><span>界面语言可切换</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Features</div>
+      <h2>该有的都有，而且都不绕路</h2>
+      <p>不做花活。所有功能都围绕一件事：在同一个网络里，把信息最快、最稳、最不被外人看到地送到对方屏幕上。</p>
+    </div>
+
+    <div class="cards">
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg></div>
+        <h3>打开即发现</h3>
+        <p>UDP 广播自动扫描同网段设备，不用填 IP、不用架服务器、不用扫码配对。打开程序，人就在列表里了。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3>房间号 + 密码</h3>
+        <p>随建随用的 6 位房间号，可加密码。不同房间的消息和成员完全隔离，隔壁部门看不到你在聊什么。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3>群聊、私聊、@提醒</h3>
+        <p>大厅里群聊，点对点私聊。被 @ 的消息会高亮并标出「@我」，不会在滚动里漏掉。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M14 3v5h5"/><path d="M19 21H5V3h9l5 5v13z"/><path d="M9 14h6"/></svg></div>
+        <h3>文件传输带进度</h3>
+        <p>文件直接拖进窗口就发，实时显示进度条、百分比和速率，落地即完整，不压缩不掉画质。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></div>
+        <h3>屏幕共享要对方同意</h3>
+        <p>发起邀请或被申请时都会弹出确认框，对方点了同意才会推流。谁在看你的屏幕、你什么时候停，全由你决定。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><path d="m3 3 18 18"/></svg></div>
+        <h3>防截屏</h3>
+        <p>窗口对常见截屏和录屏工具不可见。开会录屏、直播投屏的时候，聊天框不会跟着一起被拍进去。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.8V7a3 3 0 0 1 6 0v3.8"/><path d="M5 10.8h14l-1 6H6z"/></svg></div>
+        <h3>全局置顶 + 消息提醒</h3>
+        <p>置顶后永远压在最上层，窗口最小化也能收到提醒。单个会话可以单独开免打扰，安静地只留重要的。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+        <h3>8 位 UID 身份</h3>
+        <p>首次启动强制命名，网内重名会被拦下。每个人有唯一 8 位 UID，按 UID 就能精确加好友，不怕同名认错人。</p>
+      </div>
+      <div class="card rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3"/><circle cx="12" cy="13" r="5"/><path d="M12 21v-3"/><path d="M4 13h3"/><path d="M17 13h3"/></svg></div>
+        <h3>双主题 + 毛玻璃</h3>
+        <p>深色、浅色一键切换，圆角毛玻璃质感。想低调就低调，想让同事一眼看到也能很扎眼。</p>
+      </div>
+      <div class="card wide rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-4 1-5 5-2 4-4-4 4-2 5-5z"/><path d="M5 19h6"/></svg></div>
+        <div style="flex:1">
+          <h3>休息一下：局域网决斗场</h3>
+          <p>猜谜、转盘、牌局三种玩法，赢的人头上挂红色称号。其他人可以观战、押注、发弹幕，还有战绩回放。加班到半夜的时候，这是个正经的摸鱼理由。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="preview">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Interface</div>
+      <h2>麻雀虽小，信息量不小</h2>
+      <p>左侧房间与好友、中间消息流、右侧成员面板，所有东西一屏之内看得完。窗口可以随意拖动缩放，也可以随时收成一条细边挂在一旁。</p>
+    </div>
+    <div class="mock rv" style="max-width:920px;margin:0 auto">
+      <div class="mock-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>局域网聊天工具 · 公共大厅</span>
+        <span class="room">5 人在线</span>
+      </div>
+      <div class="mock-body" style="grid-template-columns:150px 1fr;min-height:250px">
+        <div class="side">
+          <div class="grp">房间</div>
+          <div class="item on"><b></b><span>公共大厅</span></div>
+          <div class="item"><b></b><span>设计组</span></div>
+          <div class="item"><b></b><span>决斗场</span></div>
+          <div class="grp" style="margin-top:12px">在线成员</div>
+          <div class="item"><b></b><span>阿泽</span></div>
+          <div class="item"><b></b><span>小林</span></div>
+          <div class="item off"><b></b><span>老周</span></div>
+        </div>
+        <div class="chat">
+          <div class="msg me"><div class="bub">下午三点评审，材料我先传大厅了</div></div>
+          <div class="msg">
+            <span class="who">小林</span>
+            <div class="bub">收到，屏幕共享我申请一下，方便一起过一遍</div>
+          </div>
+          <div class="msg">
+            <span class="who">系统</span>
+            <div class="bub" style="border-style:dashed;color:#93a0bd">小林 请求查看你的屏幕 · 同意 / 拒绝</div>
+          </div>
+          <div class="inputbar">输入消息，拖入文件即可发送…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div class="kicker">Get started</div>
+      <h2>三步，两分钟</h2>
+      <p>不用注册账号，不用配置端口转发，不用问 IT 要权限。</p>
+    </div>
+    <div class="steps">
+      <div class="step rv">
+        <h3>下载并运行</h3>
+        <p>双击 exe 就能跑，首次启动会让你填昵称，填完即生效。没有安装向导，也没有捆绑软件。</p>
+      </div>
+      <div class="step rv">
+        <h3>自动入网</h3>
+        <p>连上同一个 Wi-Fi 或交换机，程序自动发现同网段的人，默认进公共大厅。首次被防火墙拦下时，记得允许「专用网络」。</p>
+      </div>
+      <div class="step rv">
+        <h3>要私密就开房间</h3>
+        <p>点「创建房间」拿到 6 位房间号，需要的话设个密码，把它发给对方。对方输 <code>房间号 + 密码</code> 进房，只有你们几个人看得见。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="wrap">
+    <div class="note rv">
+      <h3><svg viewBox="0 0 24 24"><path d="M12 9v5"/><circle cx="12" cy="17.5" r=".6" fill="#fcd34d" stroke="none"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>下载前请先看一眼</h3>
+      <ul>
+        <li><b>只在同一子网内互通。</b>同一个路由器下的同一网段没问题；跨 VLAN、走 VPN 或代理的环境发现不到对方，也没有公网穿透。</li>
+        <li><b>首次运行可能被防火墙拦截。</b>Windows 会弹窗询问是否允许访问网络，请勾选「专用网络」并允许，否则彼此发现不到。</li>
+        <li><b>仅支持 Windows 10 / 11 64 位。</b>程序是单文件绿色版，不需要额外安装运行库，删除即卸载。</li>
+        <li><b>没有云端备份。</b>消息和文件都在局域网内直传，不经过服务器，所以也不存在历史云端记录可查。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="download" style="padding-top:20px">
+  <div class="wrap">
+    <div class="dl rv">
+      <div class="kicker">Download</div>
+      <h2>现在就拿走</h2>
+      <p>一个文件，双击就开。同网段的同事不用做任何配置，你们立刻就能说话。</p>
+      <a class="btn btn-primary" href="LANChat.exe" download>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 20h16"/></svg>
+        下载局域网聊天工具
+      </a>
+      <div class="fileinfo">
+        <span>LANChat.exe</span>
+        <span>15.4 MB</span>
+        <span>Windows x64</span>
+        <span>更新于 2026-12</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-inner">
+    <span>局域网聊天工具 · 局域网内自用通讯程序</span>
+    <span>本站页面由 GitHub Pages 托管</span>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var els = document.querySelectorAll('.rv');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function(e){ e.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    els.forEach(function(e){ io.observe(e); });
+  })();
+</script>
+</body>
+</html>
